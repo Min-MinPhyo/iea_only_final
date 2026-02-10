@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block content %}
+
+{# 1. INITIALIZE LANGUAGE LOGIC #}
+{% set is_mm = (session.get('language') == 'mm' or request.cookies.get('language') == 'mm') %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div id="toast-container" class="fixed top-5 right-5 z-[120] space-y-3 pointer-events-none">
+      {% for category, message in messages %}
+        <div class="toast-item pointer-events-auto bg-slate-900/90 backdrop-blur-md text-white px-6 py-4 rounded-2xl shadow-2xl border border-white/10 flex items-center gap-4 animate-bounce-in">
+          <div class="w-2 h-2 rounded-full {% if category == 'success' %}bg-emerald-500{% elif category == 'warning' %}bg-amber-500{% else %}bg-rose-500{% endif %}"></div>
+          <p class="text-[10px] font-black uppercase tracking-widest">
+              {{ message.split(' / ')[1] if is_mm and ' / ' in message else message.split(' / ')[0] }}
+          </p>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<div class="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-50 to-indigo-100 dark:from-slate-950 dark:to-slate-900 p-6">
+  <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-[0_25px_60px_-15px_rgba(0,0,0,0.1)] p-10 border border-white dark:border-slate-800 relative overflow-hidden animate-fade-in">
+    
+    <div class="absolute top-0 right-0 -mt-10 -mr-10 w-40 h-40 bg-blue-50 dark:bg-blue-900/10 rounded-full blur-3xl opacity-60"></div>
+    
+    <div class="relative z-10">
+      <div class="text-center mb-10">
+        <div class="w-20 h-20 bg-blue-600 rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-lg shadow-blue-200 dark:shadow-none rotate-3">
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+        </div>
+        <h1 class="text-3xl font-black text-slate-900 dark:text-white tracking-tight mb-2" data-t="verifyTitle">Verify OTP</h1>
+        <p class="text-slate-500 dark:text-slate-400 text-sm font-medium px-6 leading-relaxed" data-t="verifySubtitle">
+          Enter the 6-digit verification code below.
+        </p>
+      </div>
+
+      <form action="{{ url_for('verify_otp') }}" method="POST" class="space-y-8">
+        <div class="text-center">
+          <label class="block text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-[0.2em] mb-4" data-t="codeLabel">
+            Verification Code
+          </label>
+          
+          <div class="relative group">
+            <input 
+              type="text" 
+              name="otp" 
+              id="otp-input"
+              maxlength="6" 
+              required 
+              autofocus
+              placeholder="000000"
+              pattern="\d{6}"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              class="w-full text-center text-5xl tracking-[0.6rem] font-mono font-black py-6 bg-slate-50 dark:bg-slate-800 border-2 border-slate-100 dark:border-slate-700 rounded-3xl focus:outline-none transition-all duration-300 placeholder-slate-200 dark:placeholder-slate-700 dark:text-white"
+            >
+          </div>
+        </div>
+
+        <button type="submit" 
+          class="w-full bg-slate-900 dark:bg-blue-600 text-white py-5 rounded-[1.8rem] font-black shadow-xl hover:bg-blue-600 dark:hover:bg-blue-500 transition-all duration-300 transform active:scale-95 flex items-center justify-center gap-3 group uppercase tracking-widest text-xs">
+          <span data-t="verifyBtn">Verify & Proceed</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+          </svg>
+        </button>
+      </form>
+
+      <div class="mt-10 pt-8 border-t border-slate-50 dark:border-slate-800 text-center">
+        <div id="timer-status" class="flex flex-col items-center gap-3">
+          <div id="countdown-timer" class="flex items-center gap-2 text-slate-400 font-black text-[10px] uppercase tracking-widest">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 animate-spin-slow text-blue-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span data-t="expireLabel">Expiring in</span>: <span id="timer" class="text-rose-500 font-black">60</span>s
+          </div>
+          
+          <p id="resend-container" class="text-sm text-slate-400 font-medium opacity-0 pointer-events-none transition-all duration-500 translate-y-2">
+            <span data-t="noCode">Didn't receive code?</span> 
+            <a href="{{ url_for('forgot_password') }}" class="text-blue-600 dark:text-blue-400 font-black hover:text-blue-800 underline decoration-2 underline-offset-4 ml-1" data-t="resendLink">
+              Resend OTP
+            </a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const translations = {
+      "en": {
+          "verifyTitle": "Verify OTP 🔐",
+          "verifySubtitle": "Enter the 6-digit verification code below.",
+          "codeLabel": "Verification Code",
+          "verifyBtn": "Verify & Proceed",
+          "expireLabel": "Expiring in",
+          "noCode": "Didn't receive code?",
+          "resendLink": "Resend OTP",
+          "timeExpired": "TIME EXPIRED"
+      },
+      "mm": {
+          "verifyTitle": "OTP အတည်ပြုရန် 🔐",
+          "verifySubtitle": "ဂဏန်း ၆ လုံးပါသော အတည်ပြုကုဒ်ကို ရိုက်ထည့်ပါ။",
+          "codeLabel": "အတည်ပြုကုဒ်",
+          "verifyBtn": "အတည်ပြုမည်",
+          "expireLabel": "သက်တမ်းကုန်ရန်",
+          "noCode": "ကုဒ်မရရှိသေးပါသလား?",
+          "resendLink": "ကုဒ်အသစ်ပြန်ပို့မည်",
+          "timeExpired": "အချိန်ပြည့်သွားပါပြီ"
+      }
+  };
+
+  const otpInput = document.getElementById('otp-input');
+  
+  // 1. Language Detection
+  function getLang() {
+      return {{ 'true' if is_mm else 'false' }} ? 'mm' : 'en';
+  }
+
+  function applyTranslations() {
+      const lang = getLang();
+      const t = translations[lang];
+      document.querySelectorAll('[data-t]').forEach(el => {
+          const key = el.getAttribute('data-t');
+          if (t[key]) el.textContent = t[key];
+      });
+  }
+
+  // 2. Shake animation for errors (Triggered by Flask Flash category 'danger')
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}
+      {% if category == 'danger' %}
+        otpInput.classList.add('otp-error');
+        setTimeout(() => otpInput.classList.remove('otp-error'), 1000);
+      {% endif %}
+    {% endfor %}
+  {% endwith %}
+
+  // 3. Timer Logic
+  let timeLeft = 60;
+  const timerDisplay = document.getElementById('timer');
+  const resendContainer = document.getElementById('resend-container');
+  const countdownTimer = document.getElementById('countdown-timer');
+
+  const countdown = setInterval(() => {
+    timeLeft--;
+    if(timerDisplay) timerDisplay.textContent = timeLeft;
+
+    if (timeLeft <= 0) {
+      clearInterval(countdown);
+      const expiredText = translations[getLang()]['timeExpired'];
+      countdownTimer.innerHTML = `<span class="text-rose-600 font-black tracking-tighter">${expiredText}</span>`;
+      resendContainer.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+      resendContainer.classList.add('opacity-100', 'translate-y-0');
+    }
+  }, 1000);
+
+  function clearToasts() {
+      const toasts = document.querySelectorAll('.toast-item');
+      toasts.forEach(toast => {
+          toast.style.transition = "all 0.6s ease";
+          toast.style.opacity = "0";
+          toast.style.transform = "translateX(100px)";
+          setTimeout(() => toast.remove(), 600);
+      });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+      applyTranslations();
+      setTimeout(clearToasts, 4000);
+  });
+</script>
+
+<style>
+  /* Shake and Red Glow Animation */
+  .otp-error {
+    animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+    border-color: #f43f5e !important; 
+    box-shadow: 0 0 0 8px rgba(244, 63, 94, 0.1) !important;
+    color: #f43f5e !important;
+  }
+
+  @keyframes shake {
+    10%, 90% { transform: translate3d(-1px, 0, 0); }
+    20%, 80% { transform: translate3d(2px, 0, 0); }
+    30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+    40%, 60% { transform: translate3d(4px, 0, 0); }
+  }
+
+  #otp-input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 8px rgba(37, 99, 235, 0.1);
+    background-color: white;
+  }
+
+  .animate-spin-slow { animation: spin-slow 3s linear infinite; }
+  @keyframes spin-slow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+  @keyframes fade-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes bounce-in {
+      0% { transform: translateX(100px); opacity: 0; }
+      60% { transform: translateX(-10px); opacity: 1; }
+      100% { transform: translateX(0); }
+  }
+  .animate-fade-in { animation: fade-in 0.6s ease-out forwards; }
+  .animate-bounce-in { animation: bounce-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+</style>
+
+{% endblock %}

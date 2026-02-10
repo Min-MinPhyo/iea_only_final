@@ -1,0 +1,442 @@
+{% extends "base.html" %}
+{% block content %}
+
+{# 1. Language Detection Logic #}
+{% set is_mm = (session.get('language') == 'mm' or request.cookies.get('language') == 'mm') %}
+
+<div class="max-w-7xl mx-auto px-4 py-6 space-y-10">
+
+    <div class="relative group perspective-1000">
+        <div class="absolute -inset-1 bg-gradient-to-r from-blue-600/20 via-indigo-600/20 to-emerald-600/20 rounded-[3.5rem] blur-2xl opacity-50 group-hover:opacity-100 transition duration-1000"></div>
+
+        <div class="relative overflow-hidden bg-slate-950/80 backdrop-blur-2xl rounded-[3rem] border border-white/10 p-1 shadow-2xl transition-all duration-500 hover:shadow-blue-500/20">
+            
+            <div class="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
+                <div class="absolute -top-[30%] -right-[10%] w-[500px] h-[500px] bg-blue-600/10 rounded-full blur-[120px] animate-pulse"></div>
+                <div class="absolute -bottom-[30%] -left-[10%] w-[500px] h-[500px] bg-indigo-600/10 rounded-full blur-[120px] animate-pulse" style="animation-delay: 2s;"></div>
+            </div>
+
+            <div class="relative px-8 py-10 md:px-12">
+                <div class="flex flex-col lg:flex-row items-center justify-between gap-12">
+                    
+                    <div class="flex flex-col md:flex-row items-center gap-10">
+                        <div class="relative group/avatar cursor-pointer">
+                            <div class="absolute -inset-4 border border-dashed border-blue-500/30 rounded-full animate-spin-slow opacity-0 group-hover/avatar:opacity-100 transition-opacity duration-700"></div>
+                            <div class="absolute -inset-2 bg-gradient-to-tr from-blue-500 to-indigo-500 rounded-full blur opacity-20 group-hover/avatar:opacity-40 transition duration-500"></div>
+                            
+                            <a href="{{ url_for('profile') }}" class="relative block">
+                              {% if session.avatar %}
+                                  <div class="w-32 h-32 rounded-[2.5rem] rotate-3 group-hover/avatar:rotate-0 transition-all duration-500 overflow-hidden border-4 border-slate-900 shadow-2xl">
+                                      <img src="{{ url_for('static', filename='uploads/' + session.avatar) }}" class="w-full h-full object-cover" />
+                                  </div>
+                              {% else %}
+                                  <div class="w-32 h-32 rounded-[2.5rem] rotate-3 group-hover/avatar:rotate-0 bg-slate-800 flex items-center justify-center border-4 border-slate-700 shadow-2xl transition-all duration-500">
+                                      <span class="text-5xl font-black text-transparent bg-clip-text bg-gradient-to-br from-blue-400 to-indigo-400">
+                                          {{ session.username[0]|upper }}
+                                      </span>
+                                  </div>
+                              {% endif %}
+                             
+                              <div class="absolute -top-2 -right-2 w-8 h-8 bg-emerald-500 rounded-2xl border-4 border-slate-950 flex items-center justify-center shadow-lg shadow-emerald-500/50">
+                                  <div class="w-2 h-2 bg-white rounded-full animate-ping"></div>
+                              </div>
+                            </a>
+                        </div>
+
+                        <div class="text-center md:text-left space-y-4">
+                            <div class="flex flex-wrap justify-center md:justify-start gap-3">
+                                <span class="px-4 py-1 bg-white/5 backdrop-blur-md text-blue-400 text-[9px] font-black uppercase tracking-[0.3em] rounded-full border border-white/10 flex items-center gap-2">
+                                    <span class="w-1.5 h-1.5 bg-blue-500 rounded-full shadow-[0_0_8px_#3b82f6]"></span>
+                                    {{ "Premium Member" if not is_mm else "ပရီမီယံ အဖွဲ့ဝင်" }}
+                                </span>
+                            </div>
+
+                            <div class="space-y-1">
+                                <h2 class="text-slate-400 font-medium text-lg md:text-xl tracking-tight opacity-80">{{ t("welcome") }},</h2>
+                                <h1 class="text-5xl md:text-7xl font-black text-white tracking-tighter leading-none">
+                                    <span class="text-transparent bg-clip-text bg-gradient-to-r from-white via-blue-100 to-slate-500">
+                                        {{ session.username }}
+                                    </span>
+                                </h1>
+                            </div>
+
+                            <p class="{% if is_mm %}font-medium text-slate-400 text-base{% else %}font-mono text-[11px] tracking-[0.2em] text-blue-500/60 uppercase{% endif %}">
+                                {% if is_mm %}
+                                    <span class="inline-block w-8 h-[1px] bg-blue-500 align-middle mr-2"></span> သင်၏ ဘဏ္ဍာရေး အချက်အလက်များ
+                                {% else %}
+                                    // System_Online: Monitoring financial assets
+                                {% endif %}
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row items-center gap-6 w-full lg:w-auto">
+                        <div class="relative group/chip overflow-hidden px-8 py-5 bg-white/5 rounded-[2rem] border border-white/10 w-full sm:w-auto transition-all duration-300 hover:bg-white/10">
+                            <div class="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-transparent translate-x-[-100%] group-hover/chip:translate-x-[100%] transition-transform duration-1000"></div>
+                            <span class="block text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2">{{ t("status") if LANGUAGES else "Cloud Sync" }}</span>
+                            <div class="flex items-center gap-3">
+                                <div class="flex -space-x-2">
+                                    <div class="w-2 h-2 rounded-full bg-blue-500"></div>
+                                    <div class="w-2 h-2 rounded-full bg-indigo-500 animate-pulse"></div>
+                                </div>
+                                <span class="text-sm font-bold text-slate-200 tracking-tight">
+                                    {{ "Operational" if not is_mm else "ကောင်းမွန်ပါသည်" }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <a href="{{ url_for('logout') }}" 
+                           class="group/logout relative w-full sm:w-auto overflow-hidden bg-white text-slate-950 px-10 py-5 rounded-[1.8rem] font-black transition-all duration-500 hover:bg-rose-600 hover:text-white shadow-[0_10px_30px_rgba(255,255,255,0.1)] hover:shadow-rose-600/40">
+                            <div class="relative z-10 flex items-center justify-center gap-4">
+                                <span class="{% if is_mm %}text-lg{% else %}text-xs uppercase tracking-[0.2em]{% endif %}">
+                                    {{ t("logout") }}
+                                </span>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 transition-transform duration-500 group-hover/logout:translate-x-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4-4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
+                                </svg>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div class="group relative bg-white rounded-[2rem] p-7 shadow-sm border border-gray-100 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden">
+            <div class="absolute top-0 right-0 p-4 opacity-10 group-hover:rotate-12 transition-transform">
+                <svg class="w-16 h-16 text-emerald-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71L12 2z"/></svg>
+            </div>
+            <div class="relative z-10">
+                <h3 class="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em] mb-1">{{ t("efficiency") }}</h3>
+                <h2 class="text-xs font-black text-gray-800 uppercase mb-4">{{ t("saving_rate") }}</h2>
+                <div class="flex items-baseline gap-1">
+                    <span class="text-5xl font-black tracking-tighter text-gray-900">{{ saving_rate }}</span>
+                    <span class="text-2xl font-bold text-gray-300">%</span>
+                </div>
+                <div class="mt-6">
+                    <div class="flex justify-between mb-2">
+                        <span class="text-[10px] font-bold text-gray-400 uppercase">{{ t("monthly_performance") }}</span>
+                        <span class="text-[10px] font-bold text-emerald-500">{{ saving_rate }}%</span>
+                    </div>
+                    <div class="w-full bg-gray-100 h-3 rounded-full overflow-hidden p-0.5 shadow-inner">
+                        <div class="bg-gradient-to-r from-emerald-400 to-teal-500 h-full rounded-full transition-all duration-1000" style="width: {{ saving_rate }}%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="group relative bg-white rounded-[2rem] p-7 shadow-sm border border-gray-100 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden">
+            <div class="absolute -right-4 -top-4 w-24 h-24 {{ 'bg-rose-50' if diff_percent > 0 else 'bg-emerald-50' }} rounded-full opacity-50 group-hover:scale-150 transition-transform duration-700"></div>
+            <div class="relative z-10">
+                <div class="flex items-center gap-2 mb-1">
+                    <span class="w-2 h-2 rounded-full {{ 'bg-rose-500 animate-pulse' if diff_percent > 0 else 'bg-emerald-500' }}"></span>
+                    <h3 class="text-[11px] font-black text-gray-400 uppercase tracking-[0.2em]">{{ t("analytics") }}</h3>
+                </div>
+                <h2 class="text-xs font-black text-gray-800 uppercase mb-4">{{ t("previous_month") }}</h2>
+                <div class="flex items-center gap-4">
+                    <p class="text-5xl font-black tracking-tighter text-gray-900">
+                        {{ diff_percent|abs }}<span class="text-2xl ml-0.5 text-gray-300">%</span>
+                    </p>
+                    <div class="flex flex-col">
+                        <span class="px-3 py-1 rounded-lg {{ 'bg-rose-50 text-rose-600' if diff_percent > 0 else 'bg-emerald-50 text-emerald-600' }} text-[10px] font-black tracking-tighter">
+                            {{ t("increased") if diff_percent > 0 else t("decreased") }}
+                        </span>
+                    </div>
+                </div>
+                <div class="mt-8 pt-5 border-t border-gray-50 flex items-start gap-3">
+                    <p class="text-[12px] text-gray-500 font-medium leading-snug">
+                        {% if is_mm %}
+                            {% if diff_percent > 0 %} 
+                                အသုံးစရိတ် တိုးလာပါသည်။ <span class="text-rose-600 font-bold">လျှော့ချရန်</span> လိုအပ်သည်။
+                            {% elif diff_percent < 0 %} 
+                                သာဓုပါ။ အသုံးစရိတ်ကို <span class="text-emerald-600 font-bold">{{ diff_percent|abs }}%</span> လျှော့ချနိုင်ခဲ့သည်။
+                            {% else %} 
+                                သုံးစွဲမှု <span class="text-blue-600 font-bold">မျှတနေပါသည်။</span>
+                            {% endif %}
+                        {% else %}
+                            {% if diff_percent > 0 %} 
+                                Spending is up. Time to trim some <span class="text-rose-600 font-bold underline decoration-rose-200 underline-offset-4">expenses</span>.
+                            {% elif diff_percent < 0 %} 
+                                Brilliant! You've cut costs by <span class="text-emerald-600 font-bold underline decoration-emerald-200 underline-offset-4">{{ diff_percent|abs }}%</span>.
+                            {% else %} 
+                                Your budget is perfectly <span class="text-blue-600 font-bold">consistent</span>.
+                            {% endif %}
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="group relative bg-white rounded-[2rem] p-7 shadow-sm border border-gray-100 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 overflow-hidden">
+            <div class="absolute -right-10 -bottom-10 h-32 w-32 rounded-full bg-orange-50 transition-all group-hover:scale-110"></div>
+            <div class="relative z-10 h-full flex flex-col justify-between">
+                <div class="flex justify-between items-center mb-6">
+                    <div class="px-3 py-1 bg-orange-50 text-orange-600 rounded-full text-[10px] font-black tracking-widest uppercase">Active Goal</div>
+                    <a href="{{ url_for('savings') }}" class="text-gray-400 hover:text-orange-500 transition-colors">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                    </a>
+                </div>
+                {% if goals %}
+                    {% set raw_pct = (goals[0][4] / goals[0][3] * 100) | round | int if goals[0][3] > 0 else 0 %}
+                    {% set goal_pct = 100 if raw_pct > 100 else raw_pct %}
+                    <div>
+                        <h4 class="text-lg font-black text-gray-800 truncate mb-1 group-hover:text-orange-600 transition-colors">{{ goals[0][2] }}</h4>
+                        <div class="flex justify-between items-end">
+                            <p class="text-[11px] font-bold text-gray-400">
+                                <span class="text-gray-900">{{ "{:,.0f}".format(goals[0][4]) }}</span> / {{ "{:,.0f}".format(goals[0][3]) }} MMK
+                            </p>
+                            <span class="text-xl font-black text-orange-500">{{ goal_pct }}%</span>
+                        </div>
+                        <div class="mt-4 relative w-full bg-gray-100 h-2 rounded-full overflow-hidden">
+                            <div class="absolute top-0 left-0 h-full bg-gradient-to-r from-orange-400 to-orange-600 rounded-full transition-all duration-1000" style="width: {{ goal_pct }}%"></div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="flex flex-col items-center justify-center py-6 border-2 border-dashed border-gray-100 rounded-2xl">
+                        <p class="text-gray-400 font-bold text-xs mb-3 italic">No active targets</p>
+                        <a href="{{ url_for('savings') }}" class="text-[10px] font-black text-blue-600 uppercase border-b-2 border-blue-100 hover:border-blue-600 transition-all">+ Set Goal</a>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white/80 backdrop-blur-xl rounded-[2rem] shadow-sm border border-gray-100 p-6 transition-all duration-300">
+        <div class="flex flex-col xl:flex-row gap-8 justify-between items-center">
+            <form method="GET" action="{{ url_for('dashboard') }}" class="flex flex-wrap items-center gap-6">
+                <div class="flex flex-wrap items-center gap-4">
+                    <div class="relative group">
+                        <label class="absolute -top-2.5 left-4 bg-white px-2 text-[10px] font-black text-blue-600 uppercase tracking-widest z-10">{{ t("start_date") }}</label>
+                        <input type="date" name="start_date" value="{{ start_date or '' }}" class="bg-gray-50/50 border-2 border-gray-100 rounded-2xl px-5 py-3 text-sm font-bold text-gray-700 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all">
+                    </div>
+                    <div class="text-gray-300 font-black">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M17 8l4 4m0 0l-4 4m4-4H3"/></svg>
+                    </div>
+                    <div class="relative group">
+                        <label class="absolute -top-2.5 left-4 bg-white px-2 text-[10px] font-black text-blue-600 uppercase tracking-widest z-10">{{ t("end_date") }}</label>
+                        <input type="date" name="end_date" value="{{ end_date or '' }}" class="bg-gray-50/50 border-2 border-gray-100 rounded-2xl px-5 py-3 text-sm font-bold text-gray-700 outline-none focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all">
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3.5 rounded-2xl font-black text-xs shadow-lg transition-all active:scale-95 uppercase tracking-wider">{{ t("apply") }}</button>
+                    <a href="{{ url_for('dashboard') }}" class="bg-gray-100 hover:bg-gray-200 text-gray-500 px-6 py-3.5 rounded-2xl font-black text-xs transition-all active:scale-95 uppercase tracking-wider">{{ t("reset_filter") }}</a>
+                </div>
+            </form>
+
+            <div class="hidden xl:block h-10 w-px bg-gray-100"></div>
+
+            <form method="GET" action="{{ url_for('dashboard') }}" class="w-full xl:w-auto">
+                <input type="hidden" name="start_date" value="{{ start_date or '' }}">
+                <input type="hidden" name="end_date" value="{{ end_date or '' }}">
+                <div class="relative group min-w-[200px]">
+                    <label class="absolute -top-2.5 left-4 bg-white px-2 text-[10px] font-black text-indigo-600 uppercase tracking-widest z-10">{{ t("quick_filter") }}</label>
+                    <div class="relative">
+                        <select name="filter" onchange="this.form.submit()" class="appearance-none w-full bg-indigo-50/50 border-2 border-indigo-100 text-indigo-700 font-black text-sm rounded-2xl px-6 py-3.5 outline-none cursor-pointer focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10 transition-all">
+                            <option value="" {% if not filter_type %}selected{% endif %}>✨ {{ t("all") }}</option>
+                            <option value="weekly" {% if filter_type=='weekly' %}selected{% endif %}>📅 {{ t("weekly") }}</option>
+                            <option value="monthly" {% if filter_type=='monthly' %}selected{% endif %}>🗓️ {{ t("monthly") }}</option>
+                            <option value="yearly" {% if filter_type=='yearly' %}selected{% endif %}>🏆 {{ t("yearly") }}</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-indigo-400">
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 9l-7 7-7-7"/></svg>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div class="relative group overflow-hidden bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 border border-slate-100 dark:border-slate-800 shadow-xl transition-all duration-500 hover:-translate-y-2">
+            <div class="absolute -right-8 -top-8 w-32 h-32 bg-emerald-500/10 rounded-full blur-3xl"></div>
+            <div class="relative z-10">
+                <div class="flex items-center justify-between mb-8">
+                    <div class="p-3 bg-emerald-50 dark:bg-emerald-900/30 rounded-2xl">
+                        <svg class="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"></path></svg>
+                    </div>
+                    <span class="text-[10px] font-black text-emerald-600 uppercase tracking-[0.2em] bg-emerald-50 px-3 py-1 rounded-full">+{{ "Growth" if not is_mm else "တိုးတက်မှု" }}</span>
+                </div>
+                <h3 class="text-slate-500 font-bold text-xs uppercase tracking-widest">{{ t("total_income") }}</h3>
+                <div class="flex items-baseline gap-2 mt-2">
+                    <p class="text-4xl font-black text-slate-900 dark:text-white tracking-tighter">{{ "{:,.0f}".format(total_income) }}</p>
+                    <span class="text-xs font-bold text-slate-400">MMK</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="relative group overflow-hidden bg-white dark:bg-slate-900 rounded-[2.5rem] p-8 border border-slate-100 dark:border-slate-800 shadow-xl transition-all duration-500 hover:-translate-y-2">
+            <div class="absolute -right-8 -top-8 w-32 h-32 bg-rose-500/10 rounded-full blur-3xl"></div>
+            <div class="relative z-10">
+                <div class="flex items-center justify-between mb-8">
+                    <div class="p-3 bg-rose-50 dark:bg-rose-900/30 rounded-2xl">
+                        <svg class="w-6 h-6 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"></path></svg>
+                    </div>
+                    <span class="text-[10px] font-black text-rose-600 uppercase tracking-[0.2em] bg-rose-50 px-3 py-1 rounded-full">{{ "Spending" if not is_mm else "အသုံးစရိတ်" }}</span>
+                </div>
+                <h3 class="text-slate-500 font-bold text-xs uppercase tracking-widest">{{ t("total_expense") }}</h3>
+                <div class="flex items-baseline gap-2 mt-2">
+                    <p class="text-4xl font-black text-slate-900 dark:text-white tracking-tighter">{{ "{:,.0f}".format(total_expense) }}</p>
+                    <span class="text-xs font-bold text-slate-400">MMK</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="relative group overflow-hidden bg-slate-900 rounded-[2.5rem] p-8 shadow-2xl transition-all duration-500 hover:shadow-blue-500/20 border border-white/5">
+            <div class="absolute top-0 right-0 w-40 h-40 bg-blue-600/20 rounded-full blur-[80px] animate-pulse"></div>
+            <div class="relative z-10 h-full flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-6">
+                        <h3 class="text-blue-400 font-black text-[10px] uppercase tracking-[0.3em]">{{ t("balance") }}</h3>
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
+                            <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                        </div>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <p class="text-5xl font-black text-white tracking-tighter">{{ "{:,.0f}".format(balance) }}</p>
+                        <span class="text-sm font-bold text-blue-500 tracking-widest">MMK</span>
+                    </div>
+                </div>
+                <div class="mt-8 pt-6 border-t border-white/10 grid grid-cols-2 gap-4">
+                    {% set total_saved = goals|sum(attribute=4) if goals else 0 %}
+                    <div class="space-y-1">
+                        <p class="text-[9px] font-black text-slate-500 uppercase tracking-widest">{{ t("total_saved") }}</p>
+                        <p class="text-lg font-bold text-blue-100 tracking-tight">{{ "{:,.0f}".format(total_saved) }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white/50 backdrop-blur-md rounded-[2.5rem] p-4 border border-gray-100 shadow-sm">
+        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+            
+            <a href="{{ url_for('add_income') }}" class="group flex flex-col items-center justify-center p-5 bg-white rounded-[2rem] border border-emerald-50 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300">
+                <div class="w-12 h-12 mb-3 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center group-hover:bg-emerald-500 group-hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                </div>
+                <span class="text-[11px] font-black text-emerald-700 uppercase tracking-wider">{{ t("add_income") }}</span>
+            </a>
+
+            <a href="{{ url_for('add_expense') }}" class="group flex flex-col items-center justify-center p-5 bg-white rounded-[2rem] border border-rose-50 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300">
+                <div class="w-12 h-12 mb-3 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center group-hover:bg-rose-500 group-hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M20 12H4"/></svg>
+                </div>
+                <span class="text-[11px] font-black text-rose-700 uppercase tracking-wider">{{ t("add_expense") }}</span>
+            </a>
+
+            <a href="{{ url_for('savings') }}" class="group flex flex-col items-center justify-center p-5 bg-white rounded-[2rem] border border-orange-50 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300">
+                <div class="w-12 h-12 mb-3 bg-orange-50 text-orange-600 rounded-2xl flex items-center justify-center group-hover:bg-orange-500 group-hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <span class="text-[11px] font-black text-orange-700 uppercase tracking-wider">{{ t("savings_goals") }}</span>
+            </a>
+
+            <a href="{{ url_for('charts') }}" class="group flex flex-col items-center justify-center p-5 bg-white rounded-[2rem] border border-indigo-50 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300">
+                <div class="w-12 h-12 mb-3 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center group-hover:bg-indigo-500 group-hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m0 0a2 2 0 002 2h2a2 2 0 002-2v-7a2 2 0 00-2-2h-2a2 2 0 00-2 2v7z"/></svg>
+                </div>
+                <span class="text-[11px] font-black text-indigo-700 uppercase tracking-wider">{{ t("charts") }}</span>
+            </a>
+
+            <a href="{{ url_for('quiz') }}" class="group flex flex-col items-center justify-center p-5 bg-white rounded-[2rem] border border-purple-50 hover:shadow-xl hover:-translate-y-1.5 transition-all duration-300">
+                <div class="w-12 h-12 mb-3 bg-purple-50 text-purple-600 rounded-2xl flex items-center justify-center group-hover:bg-purple-500 group-hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+                <span class="text-[11px] font-black text-purple-700 uppercase tracking-wider">{{ t("play_quiz") }}</span>
+            </a>
+
+            <a href="{{ url_for('download_report_pdf', start_date=start_date, end_date=end_date) }}" class="group relative flex flex-col items-center justify-center p-6 bg-slate-900 rounded-[2.5rem] shadow-2xl transition-all duration-500 hover:-translate-y-2 overflow-hidden">
+                <div class="relative z-10 flex flex-col items-center">
+                    <div class="relative w-14 h-14 mb-4 flex items-center justify-center bg-white/5 border border-white/10 rounded-2xl group-hover:bg-blue-600 transition-all duration-500">
+                        <svg class="w-7 h-7 text-blue-400 group-hover:text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+                        <div class="absolute -right-1 -bottom-1 bg-rose-500 text-[8px] font-black text-white px-1.5 py-0.5 rounded-md shadow-lg">PDF</div>
+                    </div>
+                    <div class="text-center">
+                        <span class="block text-[11px] font-black text-white uppercase tracking-[0.15em] mb-0.5">{{ t("pdf_report") }}</span>
+                        <span class="block text-[9px] font-bold text-slate-500 uppercase tracking-widest">Export Now</span>
+                    </div>
+                </div>
+                <div class="absolute bottom-0 left-0 h-1 bg-gradient-to-r from-blue-600 to-indigo-400 w-0 group-hover:w-full transition-all duration-700"></div>
+            </a>
+        </div>
+    </div>
+
+    {% for table_name, records, color, total_pages in [
+        ('Income', income_records, 'emerald', total_income_pages),
+        ('Expense', expense_records, 'rose', total_expense_pages)
+    ] %}
+    <div class="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-xl border border-gray-100 dark:border-slate-800 p-8 mb-10 transition-all duration-300">
+        <div class="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+            <h2 class="text-2xl font-black flex items-center gap-3 text-slate-800 dark:text-white">
+                <span class="w-3 h-8 bg-{{ color }}-500 rounded-full shadow-lg"></span>
+                {% if table_name == 'Income' %}
+                    {{ "Income Records" if not is_mm else "ဝင်ငွေ မှတ်တမ်းများ" }}
+                {% else %}
+                    {{ "Expense Records" if not is_mm else "ထွက်ငွေ မှတ်တမ်းများ" }}
+                {% endif %}
+            </h2>
+            <span class="text-[10px] font-black px-4 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-500 rounded-full uppercase tracking-widest">
+                {{ records|length }} {{ "entries" if not is_mm else "ခုရှိသည်" }}
+            </span>
+        </div>
+        
+        <div class="overflow-x-auto border rounded-[2rem] border-gray-50 dark:border-slate-800 shadow-inner">
+            <table class="min-w-full text-sm table-fixed divide-y divide-gray-100 dark:divide-slate-800">
+                <thead class="bg-gray-50/50 dark:bg-slate-800/50">
+                    <tr class="text-slate-500 dark:text-slate-400 uppercase text-[10px] font-black tracking-[0.15em]">
+                        <th class="w-1/6 p-5 text-left">{{ "Date" if not is_mm else "ရက်စွဲ" }}</th>
+                        <th class="w-1/6 p-5 text-left">{{ "Category" if not is_mm else "အမျိုးအစား" }}</th>
+                        <th class="w-1/6 p-5 text-left">{{ "Amount" if not is_mm else "ပမာဏ" }}</th>
+                        <th class="w-2/6 p-5 text-left">{{ "Description" if not is_mm else "အကြောင်းအရာ" }}</th>
+                        <th class="w-1/6 p-5 text-center">{{ "Action" if not is_mm else "လုပ်ဆောင်ချက်" }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-50 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                    {% if records %}
+                        {% for rec in records %}
+                        <tr class="group hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors">
+                            <td class="p-5 text-slate-500 dark:text-slate-400 font-medium">{{ rec[3] }}</td>
+                            <td class="p-5">
+                                <span class="px-3 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 text-[11px] font-bold">
+                                    {{ t(rec[1]) }}
+                                </span>
+                            </td>
+                            <td class="p-5 font-black text-{{ color }}-600 text-base">
+                                {{ "{:,.0f}".format(rec[2]) }} <span class="text-[10px] text-slate-400 ml-1">MMK</span>
+                            </td>
+                            <td class="p-5 text-slate-600 dark:text-slate-400 italic truncate max-w-0" title="{{ rec[4] }}">{{ rec[4] }}</td>
+                            <td class="p-5">
+                                <div class="flex justify-center items-center gap-3">
+                                    <a href="{{ url_for('edit_' + table_name|lower, **{ (table_name|lower) + '_id': rec[0] }) }}" class="p-2 text-blue-500 hover:bg-blue-50 rounded-xl transition-all"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
+                                    <a href="{{ url_for('delete_' + table_name|lower, **{ (table_name|lower) + '_id': rec[0] }) }}" class="p-2 text-rose-400 hover:text-rose-600 rounded-xl transition-all" onclick="return confirm('{{ t('delete_confirm') if LANGUAGES else 'Delete this record?' }}');"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    {% else %}
+                        <tr><td colspan="5" class="p-12 text-center text-slate-400 font-bold italic">{{ "No records found." if not is_mm else "မှတ်တမ်းများ မရှိသေးပါ။" }}</td></tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        {% if total_pages > 1 %}
+        <div class="flex justify-center items-center gap-3 mt-10">
+            {% for p in range(1, total_pages + 1) %}
+            <a href="{{ url_for('dashboard', page=p, start_date=start_date, end_date=end_date) }}" class="w-10 h-10 flex items-center justify-center rounded-2xl font-black text-xs transition-all {{ 'bg-blue-600 text-white shadow-lg scale-110' if p == page else 'bg-slate-100 text-slate-400 hover:bg-slate-200' }}">{{ p }}</a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    {% endfor %}
+
+</div>
+
+<style>
+    .animate-spin-slow { animation: spin 12s linear infinite; }
+    .perspective-1000 { perspective: 1000px; }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .bg-clip-text { -webkit-background-clip: text; background-clip: text; }
+</style>
+
+{% endblock %}

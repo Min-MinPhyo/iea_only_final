@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+{% block content %}
+
+{# 1. INITIALIZE LANGUAGE LOGIC #}
+{% set is_mm = (session.get('language') == 'mm' or request.cookies.get('language') == 'mm') %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div id="toast-container" class="fixed top-5 right-5 z-[120] space-y-3 pointer-events-none">
+      {% for category, message in messages %}
+        <div class="toast-item pointer-events-auto bg-slate-900/90 backdrop-blur-md text-white px-6 py-4 rounded-2xl shadow-2xl border border-white/10 flex items-center gap-4 animate-bounce-in">
+          <div class="w-2 h-2 rounded-full {% if category == 'success' %}bg-emerald-500{% elif category == 'warning' %}bg-amber-500{% else %}bg-rose-500{% endif %}"></div>
+          <p class="text-[10px] font-black uppercase tracking-widest">
+              {# This displays the correct part of the "EN / MM" string based on current language #}
+              {{ message.split(' / ')[1] if is_mm and ' / ' in message else message.split(' / ')[0] }}
+          </p>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<div id="custom-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[110] hidden items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 rounded-[2.5rem] max-w-sm w-full p-8 shadow-2xl border border-slate-100 dark:border-slate-800 transform transition-all scale-95" id="modal-content">
+        <div class="text-center">
+            <div class="w-16 h-16 bg-rose-50 dark:bg-rose-900/20 text-rose-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+            </div>
+            <h3 class="text-xl font-black text-slate-900 dark:text-white mb-2" data-t="confirmTitle">Confirm Delete</h3>
+            <p class="text-slate-500 dark:text-slate-400 text-sm mb-6 font-medium" data-t="deleteConfirm">Are you sure you want to delete this goal?</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal()" class="flex-1 px-4 py-3 rounded-xl font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 dark:text-slate-400 hover:bg-slate-200 transition uppercase text-xs tracking-widest" data-t="cancelBtn">Cancel</button>
+                <a id="confirm-delete-link" href="#" class="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-rose-500 hover:bg-rose-600 shadow-lg shadow-rose-500/30 transition text-center uppercase text-xs tracking-widest" data-t="deleteBtn">Delete</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="max-w-4xl mx-auto px-4 py-10 space-y-10 animate-fade-in">
+    <div class="flex flex-col md:flex-row justify-between items-center gap-6">
+        <div>
+            <h1 class="text-4xl font-black text-slate-900 dark:text-white tracking-tighter" data-t="title">Savings Goals 🎯</h1>
+            <p class="text-slate-500 dark:text-slate-400 font-medium mt-1" data-t="subtitle">Plan your future and track your progress.</p>
+        </div>
+        <a href="{{ url_for('dashboard') }}" class="group bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 hover:border-blue-500/50 px-6 py-3 rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-sm transition-all flex items-center gap-3 dark:text-white">
+            <span class="group-hover:-translate-x-1 transition-transform">←</span> <span data-t="dashboard">Dashboard</span>
+        </a>
+    </div>
+
+    <div class="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-2xl shadow-blue-900/5 p-8 md:p-10 border border-slate-50 dark:border-slate-800 relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 blur-3xl rounded-full -mr-16 -mt-16"></div>
+        <h2 class="text-xl font-black text-slate-800 dark:text-white mb-8 flex items-center gap-3">
+            <span class="w-1.5 h-6 bg-blue-600 rounded-full"></span>
+            <span data-t="createNew">Create New Goal</span>
+        </h2>
+
+        <form method="POST" id="addGoalForm" class="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
+            <input type="hidden" name="add_goal">
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1" data-t="goalName">Goal Name</label>
+                <input type="text" name="goal_name" id="input_goal_name" class="w-full p-4 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all dark:text-white font-bold" required>
+            </div>
+            <div class="space-y-2">
+                <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1" data-t="targetAmount">Target (MMK)</label>
+                <div class="relative">
+                    <input type="text" name="target_amount" oninput="formatCurrency(this)" placeholder="500,000" class="currency-input w-full p-4 pl-12 bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700 rounded-2xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all dark:text-white font-black text-lg" required>
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-xs">Ks</span>
+                </div>
+            </div>
+            <div class="md:col-span-2 pt-2">
+                <button type="submit" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:shadow-xl hover:shadow-blue-500/20 text-white font-black py-5 rounded-[1.5rem] transition-all transform active:scale-[0.98] uppercase tracking-[0.2em] text-xs" data-t="setGoal">SET SAVINGS GOAL</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="grid grid-cols-1 gap-8">
+        {% for goal in goals %}
+            {% set current = goal['current_amount'] | float %}
+            {% set target = goal['target_amount'] | float %}
+            {% set pct = (current / target * 100) | round | int if target > 0 else 0 %}
+            {% set display_pct = 100 if pct > 100 else pct %}
+
+        <div class="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-xl p-8 border border-slate-50 dark:border-slate-800 group relative overflow-hidden transition-all hover:border-blue-500/20">
+            {% if current >= target %}
+            <div class="absolute -top-1 -right-1 w-24 h-24 z-10">
+                <div class="bg-emerald-500 text-white text-[9px] font-black py-1 px-10 transform rotate-45 translate-x-4 translate-y-4 shadow-lg text-center uppercase tracking-widest" data-t="done">DONE</div>
+            </div>
+            {% endif %}
+
+            <div class="flex justify-between items-start mb-6">
+                <div class="space-y-1">
+                    <h3 class="text-2xl font-black text-slate-800 dark:text-white group-hover:text-blue-600 transition-colors">{{ goal['goal_name'] }}</h3>
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
+                        <span data-t="targetLabel">Target</span>: <span class="text-slate-600 dark:text-slate-300">{{ "{:,.0f}".format(target) }} Ks</span>
+                    </p>
+                </div>
+                <button onclick="handleDelete('{{ url_for('delete_goal', goal_id=goal['id']) }}')" class="w-12 h-12 flex items-center justify-center rounded-2xl bg-slate-50 dark:bg-slate-800 text-slate-400 hover:bg-rose-500 hover:text-white transition-all transform hover:rotate-12">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="relative pt-1">
+                <div class="flex mb-3 items-end justify-between">
+                    <div>
+                        <span class="text-[10px] font-black px-3 py-1.5 rounded-full uppercase tracking-tighter {{ 'text-emerald-700 bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400' if current >= target else 'text-blue-600 bg-blue-50 dark:bg-blue-500/10 dark:text-blue-400' }}">
+                            {{ display_pct }}% <span data-t="progress">Progress</span>
+                        </span>
+                    </div>
+                    <div class="text-right">
+                        <span class="block text-lg font-black text-slate-800 dark:text-white">{{ "{:,.0f}".format(current) }} <span class="text-xs text-slate-400">Ks</span></span>
+                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest" data-t="saved">Saved So Far</span>
+                    </div>
+                </div>
+                <div class="overflow-hidden h-3 mb-4 flex rounded-full bg-slate-100 dark:bg-slate-800 shadow-inner">
+                    <div style="width: {{ display_pct }}%" class="transition-all duration-1000 ease-out rounded-full {{ 'bg-emerald-500 shadow-[0_0_15px_rgba(16,185,129,0.4)]' if current >= target else 'bg-blue-600 shadow-[0_0_15px_rgba(37,99,235,0.4)]' }}"></div>
+                </div>
+            </div>
+
+            <div class="mt-6 p-6 bg-slate-50 dark:bg-slate-800/40 rounded-3xl border border-slate-100 dark:border-slate-800">
+                <form method="POST" class="updateGoalForm flex flex-col sm:flex-row items-end gap-4">
+                    <input type="hidden" name="update_amount">
+                    <input type="hidden" name="goal_id" value="{{ goal['id'] }}">
+                    <div class="flex-1 w-full space-y-2">
+                        <label class="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1" data-t="updateLabel">Update Savings</label>
+                        <div class="relative">
+                            <input type="text" name="current_amount" 
+                                   oninput="formatCurrency(this)"
+                                   value="{{ "{:,.0f}".format(current) }}" 
+                                   class="currency-input w-full px-5 py-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 font-black text-slate-700 dark:text-white outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all">
+                             <span class="absolute right-4 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">MMK</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full sm:w-auto bg-slate-900 dark:bg-blue-600 text-white px-8 py-4 rounded-2xl font-black text-[10px] tracking-widest uppercase hover:bg-blue-600 dark:hover:bg-blue-500 shadow-lg transition-all active:scale-95" data-t="updateBtn">UPDATE</button>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-24 bg-white dark:bg-slate-900 rounded-[3rem] border-4 border-dashed border-slate-100 dark:border-slate-800">
+            <div class="text-6xl mb-6 grayscale opacity-50">🎯</div>
+            <p class="text-slate-400 font-black text-lg tracking-tight px-6" data-t="noGoals">No savings goals yet. Start dreaming!</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<script>
+    const translations = {
+        "en": {
+            "title": "Savings Goals 🎯", "subtitle": "Plan your future and track your progress.",
+            "dashboard": "Dashboard", "createNew": "Create New Goal", "goalName": "Goal Name",
+            "placeholderName": "e.g. New Laptop", "targetAmount": "Target (MMK)", "setGoal": "SET SAVINGS GOAL",
+            "targetLabel": "Target", "progress": "Progress", "saved": "Saved So Far",
+            "updateLabel": "Update Savings", "updateBtn": "UPDATE",
+            "noGoals": "No savings goals yet. Start dreaming!", "confirmTitle": "Confirm Delete",
+            "deleteConfirm": "Are you sure you want to delete this goal?", "cancelBtn": "Cancel",
+            "deleteBtn": "Delete", "done": "DONE"
+        },
+        "mm": {
+            "title": "စုငွေရည်မှန်းချက်များ 🎯", "subtitle": "သင့်အနာဂတ်အတွက် စနစ်တကျ စုဆောင်းပါ။",
+            "dashboard": "ပင်မစာမျက်နှာ", "createNew": "ရည်မှန်းချက်အသစ်ပြုလုပ်ရန်", "goalName": "အမည်",
+            "placeholderName": "ဥပမာ - ကွန်ပျူတာအသစ်", "targetAmount": "ရည်မှန်းချက်ပမာဏ (ကျပ်)", "setGoal": "ရည်မှန်းချက်သတ်မှတ်မည်",
+            "targetLabel": "ပမာဏ", "progress": "တိုးတက်မှု", "saved": "စုဆောင်းမိသမျှ",
+            "updateLabel": "စုဆောင်းမိသော ပမာဏကိုပြင်ရန်", "updateBtn": "ပြင်ဆင်မည်",
+            "noGoals": "ရည်မှန်းချက် မရှိသေးပါ။ အခုပဲ စတင်လိုက်ပါ။", "confirmTitle": "ဖျက်ရန် သေချာပါသလား?",
+            "deleteConfirm": "ဤရည်မှန်းချက်ကို ဖျက်ရန် သေချာပါသလား?", "cancelBtn": "မဖျက်တော့ပါ",
+            "deleteBtn": "ဖျက်မည်", "done": "ပြီးပြီ"
+        }
+    };
+
+    // 1. Better Language Detection (Matches your Python session/cookie)
+    function getLang() {
+        const mmActive = {{ 'true' if is_mm else 'false' }};
+        return mmActive ? 'mm' : 'en';
+    }
+
+    // 2. Currency Formatting
+    function formatCurrency(input) {
+        let value = input.value.replace(/\D/g, "");
+        if (value !== "") {
+            input.value = Number(value).toLocaleString();
+        } else {
+            input.value = "";
+        }
+    }
+
+    // 3. Form Cleanup
+    function cleanCommasBeforeSubmit(formElement) {
+        formElement.addEventListener('submit', function() {
+            formElement.querySelectorAll('.currency-input').forEach(input => {
+                input.value = input.value.replace(/,/g, '');
+            });
+        });
+    }
+
+    function applyTranslations() {
+        const lang = getLang();
+        const t = translations[lang];
+        document.querySelectorAll('[data-t]').forEach(el => {
+            const key = el.getAttribute('data-t');
+            if (t[key]) el.textContent = t[key];
+        });
+        const nameInput = document.getElementById('input_goal_name');
+        if (nameInput) nameInput.placeholder = t['placeholderName'];
+    }
+
+    // 4. Toast Management
+    function clearToasts() {
+        const toasts = document.querySelectorAll('.toast-item');
+        toasts.forEach(toast => {
+            toast.style.transition = "all 0.6s cubic-bezier(0.4, 0, 0.2, 1)";
+            toast.style.opacity = "0";
+            toast.style.transform = "translateX(100px)";
+            setTimeout(() => toast.remove(), 600);
+        });
+    }
+
+    // 5. Modal Management
+    function handleDelete(url) {
+        const modal = document.getElementById('custom-modal');
+        const content = document.getElementById('modal-content');
+        document.getElementById('confirm-delete-link').href = url;
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => content.classList.remove('scale-95'), 10);
+    }
+
+    function closeModal() {
+        const modal = document.getElementById('custom-modal');
+        const content = document.getElementById('modal-content');
+        content.classList.add('scale-95');
+        setTimeout(() => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }, 200);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        applyTranslations();
+        cleanCommasBeforeSubmit(document.getElementById('addGoalForm'));
+        document.querySelectorAll('.updateGoalForm').forEach(form => cleanCommasBeforeSubmit(form));
+        setTimeout(clearToasts, 4000);
+    });
+</script>
+
+<style>
+    @keyframes fade-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes bounce-in {
+        0% { transform: translateX(100px); opacity: 0; }
+        60% { transform: translateX(-10px); opacity: 1; }
+        100% { transform: translateX(0); }
+    }
+    .animate-fade-in { animation: fade-in 0.6s ease-out forwards; }
+    .animate-bounce-in { animation: bounce-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    
+    /* Custom Scrollbar for dark mode */
+    .dark ::-webkit-scrollbar { width: 8px; }
+    .dark ::-webkit-scrollbar-track { background: #0f172a; }
+    .dark ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+    .dark ::-webkit-scrollbar-thumb:hover { background: #334155; }
+</style>
+{% endblock %}

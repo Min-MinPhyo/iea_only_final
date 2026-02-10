@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% block content %}
+
+{# 1. INITIALIZE LANGUAGE LOGIC #}
+{% set is_mm = (session.get('language') == 'mm' or request.cookies.get('language') == 'mm') %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div id="toast-container" class="fixed top-5 right-5 z-[120] space-y-3 pointer-events-none">
+      {% for category, message in messages %}
+        <div class="toast-item pointer-events-auto bg-slate-900/90 backdrop-blur-md text-white px-6 py-4 rounded-2xl shadow-2xl border border-white/10 flex items-center gap-4 animate-bounce-in">
+          <div class="w-2 h-2 rounded-full {% if category == 'success' %}bg-emerald-500{% elif category == 'warning' %}bg-amber-500{% else %}bg-rose-500{% endif %}"></div>
+          <p class="text-[10px] font-black uppercase tracking-widest">
+              {{ message.split(' / ')[1] if is_mm and ' / ' in message else message.split(' / ')[0] }}
+          </p>
+        </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+
+<div class="min-h-screen py-12 px-4 bg-gradient-to-b from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900">
+    <div class="max-w-3xl mx-auto">
+        
+        <div class="relative overflow-hidden bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.05)] border border-white dark:border-slate-800 animate-fade-in">
+            
+            <div class="absolute top-0 left-0 w-full h-32 bg-gradient-to-r from-blue-600 to-indigo-600 opacity-10 dark:opacity-20"></div>
+
+            <div class="relative p-8 md:p-12">
+                <div class="flex flex-col items-center mb-10">
+                    <div class="relative group mb-6">
+                        <div class="absolute -inset-1 bg-gradient-to-r from-blue-600 to-indigo-600 rounded-full blur opacity-25 group-hover:opacity-50 transition duration-500"></div>
+                        
+                        {% if user[2] %}
+                        <img src="{{ url_for('static', filename='uploads/' + user[2]) }}"
+                             class="relative w-36 h-36 rounded-full border-4 border-white dark:border-slate-800 object-cover shadow-2xl transition-transform duration-500 group-hover:scale-105" />
+                        {% else %}
+                        <div class="relative w-36 h-36 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center border-4 border-white dark:border-slate-800 shadow-xl">
+                            <span class="text-4xl font-black text-slate-300">{{ user[0][0]|upper }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    
+                    <h1 class="text-3xl font-black text-slate-900 dark:text-white tracking-tight text-center" data-t="profileTitle">
+                        User Profile
+                    </h1>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-12">
+                    <div class="space-y-2">
+                        <label class="text-[10px] font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest ml-1" data-t="usernameLabel">
+                            Username
+                        </label>
+                        <div class="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50 p-4 rounded-2xl">
+                            <span class="text-slate-900 dark:text-slate-100 font-bold">{{ user[0] }}</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="text-[10px] font-black text-slate-500 uppercase tracking-widest ml-1" data-t="emailLabel">
+                            Email Address
+                        </label>
+                        <div class="w-full bg-slate-100/50 dark:bg-slate-800/30 border border-slate-200/50 p-4 rounded-2xl flex items-center gap-2">
+                            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                            <span class="text-slate-500 font-medium truncate">{{ user[1] }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-12">
+                    <div class="group bg-emerald-50/50 dark:bg-emerald-900/10 p-6 rounded-[2rem] border border-emerald-100 dark:border-emerald-800/30 transition-all hover:shadow-lg">
+                        <span class="block text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest mb-3" data-t="incomeLabel">Total Income</span>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-2xl font-black text-emerald-700 dark:text-emerald-300">{{ "{:,.0f}".format(total_income | default(0)) }}</span>
+                            <span class="text-[10px] font-bold text-emerald-400">MMK</span>
+                        </div>
+                    </div>
+
+                    <div class="group bg-rose-50/50 dark:bg-rose-900/10 p-6 rounded-[2rem] border border-rose-100 dark:border-rose-800/30 transition-all hover:shadow-lg">
+                        <span class="block text-[10px] font-black text-rose-600 dark:text-rose-400 uppercase tracking-widest mb-3" data-t="expenseLabel">Total Expense</span>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-2xl font-black text-rose-700 dark:text-rose-300">{{ "{:,.0f}".format(total_expense | default(0)) }}</span>
+                            <span class="text-[10px] font-bold text-rose-400">MMK</span>
+                        </div>
+                    </div>
+
+                    <div class="group bg-slate-900 dark:bg-slate-800 p-6 rounded-[2rem] border border-slate-800 transition-all hover:shadow-xl hover:shadow-slate-200 dark:hover:shadow-none">
+                        <span class="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3" data-t="balanceLabel">Balance</span>
+                        <div class="flex items-baseline gap-1">
+                            <span class="text-2xl font-black text-white">{{ "{:,.0f}".format(balance | default(0)) }}</span>
+                            <span class="text-[10px] font-bold text-slate-500">MMK</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-4 relative z-10">
+                    <a href="{{ url_for('edit_profile') }}"
+                       class="flex-1 group relative flex items-center justify-center gap-3 bg-slate-900 dark:bg-blue-600 text-white py-5 rounded-2xl font-black shadow-xl hover:bg-blue-600 dark:hover:bg-blue-500 transition-all duration-300 active:scale-95 uppercase tracking-widest text-xs">
+                        <span data-t="editBtn">Edit Profile</span>
+                        <svg class="w-4 h-4 transition-transform group-hover:translate-x-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/></svg>
+                    </a>
+
+                    <a href="{{ url_for('dashboard') }}"
+                       class="flex-1 flex items-center justify-center bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 py-5 rounded-2xl font-black hover:bg-slate-200 dark:hover:bg-slate-700 transition-all active:scale-95 uppercase tracking-widest text-xs" data-t="cancelBtn">
+                        Back
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const translations = {
+        "en": {
+            "profileTitle": "User Profile 👤",
+            "usernameLabel": "Username",
+            "emailLabel": "Email Address",
+            "incomeLabel": "Total Income",
+            "expenseLabel": "Total Expense",
+            "balanceLabel": "Net Balance",
+            "editBtn": "Edit Profile",
+            "cancelBtn": "Back to Home"
+        },
+        "mm": {
+            "profileTitle": "ကိုယ်ရေးအချက်အလက် 👤",
+            "usernameLabel": "အသုံးပြုသူအမည်",
+            "emailLabel": "အီးမေးလ်လိပ်စာ",
+            "incomeLabel": "စုစုပေါင်းဝင်ငွေ",
+            "expenseLabel": "စုစုပေါင်းထွက်ငွေ",
+            "balanceLabel": "လက်ကျန်ငွေ",
+            "editBtn": "ပြင်ဆင်မည်",
+            "cancelBtn": "Dashboard သို့"
+        }
+    };
+
+    function getLang() {
+        return {{ 'true' if is_mm else 'false' }} ? 'mm' : 'en';
+    }
+
+    function applyTranslations() {
+        const lang = getLang();
+        const t = translations[lang];
+        document.querySelectorAll('[data-t]').forEach(el => {
+            const key = el.getAttribute('data-t');
+            if (t[key]) el.textContent = t[key];
+        });
+    }
+
+    function clearToasts() {
+        const toasts = document.querySelectorAll('.toast-item');
+        toasts.forEach(toast => {
+            toast.style.transition = "all 0.6s ease";
+            toast.style.opacity = "0";
+            toast.style.transform = "translateX(100px)";
+            setTimeout(() => toast.remove(), 600);
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        applyTranslations();
+        setTimeout(clearToasts, 4000);
+    });
+</script>
+
+<style>
+    @keyframes fade-in { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes bounce-in {
+        0% { transform: translateX(100px); opacity: 0; }
+        60% { transform: translateX(-10px); opacity: 1; }
+        100% { transform: translateX(0); }
+    }
+    .animate-fade-in { animation: fade-in 0.6s ease-out forwards; }
+    .animate-bounce-in { animation: bounce-in 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+</style>
+
+{% endblock %}
