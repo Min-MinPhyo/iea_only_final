@@ -293,7 +293,8 @@
                         </div>
                     </div>
                     <div class="flex items-baseline gap-2">
-                        <p class="text-5xl font-black text-white tracking-tighter">{{ "{:,.0f}".format(balance) }}</p>
+                        {% set total_saved = goals|sum(attribute=4) if goals else 0 %}
+                        <p class="text-5xl font-black text-white tracking-tighter">{{ "{:,.0f}".format(balance+total_saved) }}</p>
                         <span class="text-sm font-bold text-blue-500 tracking-widest">MMK</span>
                     </div>
                 </div>
@@ -420,14 +421,39 @@
                 </tbody>
             </table>
         </div>
-        {% if total_pages > 1 %}
-        <div class="flex justify-center items-center gap-3 mt-10">
-            {% for p in range(1, total_pages + 1) %}
-            <a href="{{ url_for('dashboard', page=p, start_date=start_date, end_date=end_date) }}" class="w-10 h-10 flex items-center justify-center rounded-2xl font-black text-xs transition-all {{ 'bg-blue-600 text-white shadow-lg scale-110' if p == page else 'bg-slate-100 text-slate-400 hover:bg-slate-200' }}">{{ p }}</a>
-            {% endfor %}
-        </div>
-        {% endif %}
+        <!--Start Pagination-->
+
+        {# --- Income Pagination --- #}
+            {% if total_income_pages > 1 %}
+            <div class="flex justify-center items-center gap-3 mt-10">
+                {% if page > 1 %}
+                <a href="{{ url_for('dashboard', page=page-1, start_date=start_date, end_date=end_date, filter=filter_type) }}" class="w-10 h-10 flex items-center justify-center rounded-2xl bg-slate-100 text-slate-400 hover:bg-slate-200 transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>
+                </a>
+                {% endif %}
+
+                <div class="flex gap-2">
+                    {% for p in range(1, total_income_pages + 1) %}
+                    <a href="{{ url_for('dashboard', page=p, start_date=start_date, end_date=end_date, filter=filter_type) }}" 
+                    class="w-10 h-10 flex items-center justify-center rounded-2xl font-black text-xs transition-all 
+                    {{ 'bg-blue-600 text-white shadow-lg scale-110' if p == page else 'bg-slate-100 text-slate-400 hover:bg-slate-200' }}">
+                        {{ p }}
+                    </a>
+                    {% endfor %}
+                </div>
+
+                {% if page < total_income_pages %}
+                <a href="{{ url_for('dashboard', page=page+1, start_date=start_date, end_date=end_date, filter=filter_type) }}" class="w-10 h-10 flex items-center justify-center rounded-2xl bg-slate-100 text-slate-400 hover:bg-slate-200 transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z" clip-rule="evenodd" /></svg>
+                </a>
+                {% endif %}
+            </div>
+            {% endif %}
+
+        <!--End Pagination-->
+        
     </div>
+
     {% endfor %}
 
 </div>

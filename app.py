@@ -77,6 +77,7 @@ LANGUAGES = {
         "forgot_password_title":"Forgot Password",
         "update_success":"Expense Updated Successful",
         "date_error": "Start date cannot be later than end date.",
+      
 
         # ===== General =====
         "welcome": "Welcome back",
@@ -327,6 +328,7 @@ LANGUAGES = {
         "decreased":"Decreased",
         "confirm_delete_title":"Confirm Delete !",
         "confirm_delete_btn":"Confirm Data",
+        "exceed_balance_msg": "Warning: This expense exceeds your current balance!",
 
         
 
@@ -334,6 +336,7 @@ LANGUAGES = {
 
     "mm": {
         # ===== App =====
+        "exceed_balance_msg": "သတိပေးချက် - ဤအသုံးစရိတ်သည် လက်ရှိလက်ကျန်ငွေထက် ပိုများနေပါသည်။",
         "date_error": "စတင်သည့်ရက်စွဲသည် ပြီးဆုံးသည့်ရက်စွဲထက် မကြီးရပါ။",
         "confirm_delete_title":"ဖျက်ရန် အတည်ပြုပါ",
         "confirm_delete_btn":"ဖျက်ရန်",
@@ -924,13 +927,16 @@ def dashboard():
     if "user_id" not in session:
         return redirect(url_for("login"))
     user_id = session["user_id"]
+    
     #Filter & Pagination Parameters ---
     start_date = request.args.get("start_date")
     end_date = request.args.get("end_date")
     filter_type = request.args.get("filter")
+    
     page = request.args.get("page", 1, type=int)
     per_page = 5
     offset = (page - 1) * per_page
+    
 
     conn = sqlite3.connect(DB_NAME)
     cursor = conn.cursor()
@@ -1032,44 +1038,39 @@ def dashboard():
  
 
     # --- ၃။ Total Summaries (With Date Filtering) ---
-    income_sum_query = "SELECT SUM(amount) FROM income WHERE user_id=?"
-    expense_sum_query = "SELECT SUM(amount) FROM expenses WHERE user_id=?"
-    base_params = [user_id]
-    filter_params = []
+    filter_sql = "WHERE user_id = ?"
+    params = [user_id]
 
     if start_date and end_date:
-        income_sum_query += " AND date BETWEEN ? AND ?"
-        expense_sum_query += " AND date BETWEEN ? AND ?"
-        filter_params = [start_date, end_date]
+        filter_sql += " AND date BETWEEN ? AND ?"
+        params = [user_id, start_date, end_date]
 
-    cursor.execute(income_sum_query, base_params + filter_params)
+    # ၂။ Total Summaries တွက်ချက်ခြင်း
+    cursor.execute(f"SELECT SUM(amount) FROM income {filter_sql}", params)
     total_income = cursor.fetchone()[0] or 0
-    cursor.execute(expense_sum_query, base_params + filter_params)
+    
+    cursor.execute(f"SELECT SUM(amount) FROM expenses {filter_sql}", params)
     total_expense = cursor.fetchone()[0] or 0
+    
     balance = total_income - total_expense
 
-    # --- ၄။ Fetch Records (Income & Expenses) ---
-    # Income Records
-    inc_select = "SELECT id, category, amount, date, description FROM income WHERE user_id=?"
-    if start_date and end_date:
-        inc_select += " AND date BETWEEN ? AND ?"
-    inc_select += " ORDER BY date DESC LIMIT ? OFFSET ?"
-    cursor.execute(inc_select, base_params + filter_params + [per_page, offset])
+    # ၃။ Records များဆွဲထုတ်ခြင်း (Pagination အတွက် LIMIT/OFFSET ပါသည်)
+    pagination_params = params + [per_page, offset]
+
+    cursor.execute(f"SELECT id, category, amount, date, description FROM income {filter_sql} ORDER BY date DESC LIMIT ? OFFSET ?", pagination_params)
     income_records = cursor.fetchall()
 
-    # Expense Records
-    exp_select = "SELECT id, category, amount, date, description FROM expenses WHERE user_id=?"
-    if start_date and end_date:
-        exp_select += " AND date BETWEEN ? AND ?"
-    exp_select += " ORDER BY date DESC LIMIT ? OFFSET ?"
-    cursor.execute(exp_select, base_params + filter_params + [per_page, offset])
+    cursor.execute(f"SELECT id, category, amount, date, description FROM expenses {filter_sql} ORDER BY date DESC LIMIT ? OFFSET ?", pagination_params)
     expense_records = cursor.fetchall()
 
-    # --- ၅။ Pagination Counts ---
-    cursor.execute("SELECT COUNT(*) FROM income WHERE user_id=?", (user_id,))
-    total_income_pages = (cursor.fetchone()[0] + per_page - 1) // per_page
-    cursor.execute("SELECT COUNT(*) FROM expenses WHERE user_id=?", (user_id,))
-    total_expense_pages = (cursor.fetchone()[0] + per_page - 1) // per_page
+    # ၄။ Pagination Counts တွက်ချက်ခြင်း
+    cursor.execute(f"SELECT COUNT(*) FROM income {filter_sql}", params)
+    income_count = cursor.fetchone()[0]
+    total_income_pages = (income_count + per_page - 1) // per_page
+
+    cursor.execute(f"SELECT COUNT(*) FROM expenses {filter_sql}", params)
+    expense_count = cursor.fetchone()[0]
+    total_expense_pages = (expense_count + per_page - 1) // per_page
 
     # --- ၆။ Savings Goals ---
     
@@ -1097,7 +1098,131 @@ def dashboard():
         goals=goals,
         currentgoals=currentgoals
     )
+# @app.route("/dashboard")
+# def dashboard():
+#     if "user_id" not in session:
+#         return redirect(url_for("login"))
+#     user_id = session["user_id"]
     
+#     # Filter & Pagination Parameters
+#     start_date = request.args.get("start_date")
+#     end_date = request.args.get("end_date")
+#     filter_type = request.args.get("filter")
+    
+#     page = request.args.get("page", 1, type=int)
+#     per_page = 5
+#     offset = (page - 1) * per_page
+
+#     conn = sqlite3.connect(DB_NAME)
+#     cursor = conn.cursor()
+#     today = datetime.today()
+#     this_month = today.strftime('%Y-%m')
+#     last_month = (today.replace(day=1) - timedelta(days=1)).strftime('%Y-%m')
+    
+#     # 1. Quick Filter Logic
+#     if filter_type == "weekly":
+#         start_date = (today - timedelta(days=today.weekday())).strftime("%Y-%m-%d")
+#         end_date = today.strftime("%Y-%m-%d")
+#     elif filter_type == "monthly":
+#         start_date = today.replace(day=1).strftime("%Y-%m-%d")
+#         end_date = today.strftime("%Y-%m-%d")
+#     elif filter_type == "yearly":
+#         start_date = today.replace(month=1, day=1).strftime("%Y-%m-%d")
+#         end_date = today.strftime("%Y-%m-%d")
+
+#     # 2. Date Validation
+#     if start_date and end_date:
+#         try:
+#             s_dt = datetime.strptime(start_date, '%Y-%m-%d') if isinstance(start_date, str) else start_date
+#             e_dt = datetime.strptime(end_date, '%Y-%m-%d') if isinstance(end_date, str) else end_date
+
+#             if s_dt > e_dt:
+#                 flash("date_error", "error")
+#                 return redirect(url_for("dashboard"))
+            
+#             start_date = s_dt.strftime("%Y-%m-%d")
+#             end_date = e_dt.strftime("%Y-%m-%d")
+#         except (ValueError, TypeError):
+#             pass
+
+#     # --- Calculations for Savings Rate & Comparison (No Changes Needed Here) ---
+#     cursor.execute("SELECT SUM(amount) FROM income WHERE user_id=? AND strftime('%Y-%m', date)=?", (user_id, this_month))
+#     this_month_income = cursor.fetchone()[0] or 0
+#     cursor.execute("SELECT SUM(amount) FROM expenses WHERE user_id=? AND strftime('%Y-%m', date)=?", (user_id, this_month))
+#     this_month_expense = cursor.fetchone()[0] or 0
+#     cursor.execute("SELECT SUM(amount) FROM expenses WHERE user_id=? AND strftime('%Y-%m', date)=?", (user_id, last_month))
+#     last_month_expense = cursor.fetchone()[0] or 0
+
+#     saving_rate = round(min(((this_month_income - this_month_expense) / this_month_income) * 100, 100), 1) if this_month_income > 0 else 0
+
+#     # Expense Comparison Logic (Simplified for readability)
+#     if this_month_expense == 0:
+#         diff_percent = 0.0
+#     elif last_month_expense > 0:
+#         raw_diff = ((this_month_expense - last_month_expense) / last_month_expense) * 100
+#         diff_percent = min(round(raw_diff, 1), 100.0) if raw_diff > 0 else round(raw_diff, 1)
+#     else:
+#         diff_percent = min(round((this_month_expense / this_month_income) * 100, 1), 100.0) if this_month_income > 0 else 100.0
+
+#     # --- ၃။ Total Summaries & ၄။ Records Fetching & ၅။ Pagination (FIXED SECTION) ---
+    
+#     # Base WHERE clauses
+#     filter_sql = "WHERE user_id = ?"
+#     params = [user_id]
+    
+#     if start_date and end_date:
+#         filter_sql += " AND date BETWEEN ? AND ?"
+#         params += [start_date, end_date]
+
+#     # Total Summaries
+#     cursor.execute(f"SELECT SUM(amount) FROM income {filter_sql}", params)
+#     total_income = cursor.fetchone()[0] or 0
+#     cursor.execute(f"SELECT SUM(amount) FROM expenses {filter_sql}", params)
+#     total_expense = cursor.fetchone()[0] or 0
+#     balance = total_income - total_expense
+
+#     # 🔥 Fixed Pagination Counts (ရက်စွဲ Filter ကိုပါ ထည့်တွက်ပေးခြင်း)
+#     cursor.execute(f"SELECT COUNT(*) FROM income {filter_sql}", params)
+#     total_income_items = cursor.fetchone()[0]
+#     total_income_pages = (total_income_items + per_page - 1) // per_page
+
+#     cursor.execute(f"SELECT COUNT(*) FROM expenses {filter_sql}", params)
+#     total_expense_items = cursor.fetchone()[0]
+#     total_expense_pages = (total_expense_items + per_page - 1) // per_page
+
+#     # Fetch Records with the SAME Filter and Pagination
+#     cursor.execute(f"SELECT id, category, amount, date, description FROM income {filter_sql} ORDER BY date DESC LIMIT ? OFFSET ?", params + [per_page, offset])
+#     income_records = cursor.fetchall()
+
+#     cursor.execute(f"SELECT id, category, amount, date, description FROM expenses {filter_sql} ORDER BY date DESC LIMIT ? OFFSET ?", params + [per_page, offset])
+#     expense_records = cursor.fetchall()
+
+#     # --- ၆။ Savings Goals Summary ---
+#     cursor.execute("SELECT id, goal_name, target_amount, current_amount FROM savings_goals WHERE user_id=?", (user_id,))
+#     goals = cursor.fetchall()
+#     currentgoals = goals # matching your variable name
+
+#     conn.close()
+
+#     return render_template(
+#         "dashboard.html",
+#         total_income=total_income,
+#         total_expense=total_expense,
+#         balance=balance,
+#         income_records=income_records,
+#         expense_records=expense_records,
+#         page=page,
+#         total_income_pages=total_income_pages,
+#         total_expense_pages=total_expense_pages,
+#         start_date=start_date,
+#         end_date=end_date,
+#         filter_type=filter_type,
+#         saving_rate=saving_rate,
+#         diff_percent=diff_percent,
+#         this_month_expense=this_month_expense,
+#         goals=goals,
+#         currentgoals=currentgoals
+#     )    
     
 
     
