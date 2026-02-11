@@ -287,14 +287,14 @@
             <div class="relative z-10 h-full flex flex-col justify-between">
                 <div>
                     <div class="flex items-center justify-between mb-6">
-                        <h3 class="text-blue-400 font-black text-[10px] uppercase tracking-[0.3em]">{{ t("balance") }}</h3>
+                        <h3 class="text-blue-400 font-black text-[10px] uppercase tracking-[0.3em]">{{ t("available_use_balance") }}</h3>
                         <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg">
                             <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
                         </div>
                     </div>
                     <div class="flex items-baseline gap-2">
                         {% set total_saved = goals|sum(attribute=4) if goals else 0 %}
-                        <p class="text-5xl font-black text-white tracking-tighter">{{ "{:,.0f}".format(balance+total_saved) }}</p>
+                        <p class="text-5xl font-black text-white tracking-tighter">{{ "{:,.0f}".format(available_use_balance) }}</p>
                         <span class="text-sm font-bold text-blue-500 tracking-widest">MMK</span>
                     </div>
                 </div>
@@ -302,7 +302,12 @@
                     {% set total_saved = goals|sum(attribute=4) if goals else 0 %}
                     <div class="space-y-1">
                         <p class="text-[9px] font-black text-slate-500 uppercase tracking-widest">{{ t("total_saved") }}</p>
-                        <p class="text-lg font-bold text-blue-100 tracking-tight">{{ "{:,.0f}".format(total_saved) }}</p>
+                        <p class="text-lg font-bold text-blue-100 tracking-tight">{{ "{:,.0f}".format(savings) }}</p>
+                    </div>
+
+                    <div class="space-y-1">
+                        <p class="text-[9px] font-black text-slate-500 uppercase tracking-widest">{{ t("total_balance") }}</p>
+                        <p class="text-lg font-bold text-blue-100 tracking-tight">{{ "{:,.0f}".format(total_balance) }}</p>
                     </div>
                 </div>
             </div>
@@ -410,7 +415,7 @@
                             <td class="p-5">
                                 <div class="flex justify-center items-center gap-3">
                                     <a href="{{ url_for('edit_' + table_name|lower, **{ (table_name|lower) + '_id': rec[0] }) }}" class="p-2 text-blue-500 hover:bg-blue-50 rounded-xl transition-all"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg></a>
-                                    <a href="{{ url_for('delete_' + table_name|lower, **{ (table_name|lower) + '_id': rec[0] }) }}" class="p-2 text-rose-400 hover:text-rose-600 rounded-xl transition-all" onclick="return confirm('{{ t('delete_confirm') if LANGUAGES else 'Delete this record?' }}');"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></a>
+                                    <a href="{{ url_for('delete_' + table_name|lower, **{ (table_name|lower) + '_id': rec[0] }) }}" class="p-2 text-rose-400 hover:text-rose-600 rounded-xl transition-all;"><svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg></a>
                                 </div>
                             </td>
                         </tr>
@@ -449,6 +454,15 @@
                 {% endif %}
             </div>
             {% endif %}
+            <!--End Income Pagination-->
+
+
+            <!--Start Expense Pagination-->
+            
+
+            <!--End Expense Pagination-->
+
+
 
         <!--End Pagination-->
         

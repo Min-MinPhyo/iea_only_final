@@ -77,6 +77,9 @@ LANGUAGES = {
         "forgot_password_title":"Forgot Password",
         "update_success":"Expense Updated Successful",
         "date_error": "Start date cannot be later than end date.",
+        "total_balance":"Total Balanced",
+        "cancel_btn":"Cancel",
+      
       
 
         # ===== General =====
@@ -86,6 +89,10 @@ LANGUAGES = {
         "register_success": "Registration successful! Please login.",
         "user_exists_error":"This user already is already exit",
         "password_policy_error":"Password must be at least 6 characters",
+        
+        
+        "insufficient_savings_balance": "Insufficient balance to save. (Available: {balance} MMK)",
+        "invalid_amount": "Invalid amount entered.",
         
         # register requirement
         "register_title": "Create Account",
@@ -178,6 +185,7 @@ LANGUAGES = {
         "update_income_btn": "Update Income",
         "add_income_btn": "Add Income",
         "back_dashboard": "Back to Dashboard",
+        "available_use_balance":"Available Use in Balance",
         
         # Expense form requirement
         "add_expense_title": "Add Expense",
@@ -329,6 +337,9 @@ LANGUAGES = {
         "confirm_delete_title":"Confirm Delete !",
         "confirm_delete_btn":"Confirm Data",
         "exceed_balance_msg": "Warning: This expense exceeds your current balance!",
+        "delete_warning_msg":"If you delete, all of the data will be lost permanently.",
+        "confirm_delete_title":"Confirm Delete Expense",
+        "are_you_sure":"Are you sure delete",
 
         
 
@@ -336,6 +347,14 @@ LANGUAGES = {
 
     "mm": {
         # ===== App =====
+         "are_you_sure":"ဖျက်ရန် သေချာပါသလား ခင်ဗျာ/ရှင်။",
+        "confirm_delete_title":"အသုံးစရိတ်မှတ်တမ်းကို ဖျက်ရန် အတည်ပြုပါ",
+        "delete_warning_msg":"ဖျက်လိုက်ပါက ဒေတာများအားလုံး ဆုံးရှုံးသွားပါလိမ့်မည်",
+        "cancel_btn":"မလုပ်တော့ပါ",
+        "available_use_balance":"လက်ရှိ သုံးစွဲနိုင်သော ပမာဏ",
+         "total_balance":"စုစုပေါင်း လက်ကျန်",
+        "insufficient_savings_balance": "စုဆောင်းရန် လက်ကျန်ငွေ မလုံလောက်ပါ။ (လက်ရှိလက်ကျန်: {balance} MMK)",
+        "invalid_amount": "ထည့်သွင်းလိုက်သော ပမာဏ မှားယွင်းနေပါသည်။",
         "exceed_balance_msg": "သတိပေးချက် - ဤအသုံးစရိတ်သည် လက်ရှိလက်ကျန်ငွေထက် ပိုများနေပါသည်။",
         "date_error": "စတင်သည့်ရက်စွဲသည် ပြီးဆုံးသည့်ရက်စွဲထက် မကြီးရပါ။",
         "confirm_delete_title":"ဖျက်ရန် အတည်ပြုပါ",
@@ -1052,11 +1071,21 @@ def dashboard():
     cursor.execute(f"SELECT SUM(amount) FROM expenses {filter_sql}", params)
     total_expense = cursor.fetchone()[0] or 0
     
-    balance = total_income - total_expense
+    
+      # --- ၆။ Savings Goals ---
+    
+   # ၁။ Savings Goals အားလုံးထဲမှာ စုထားတဲ့ စုစုပေါင်းပမာဏကို အရင်တွက်ပါ
+    cursor.execute("SELECT SUM(current_amount) FROM savings_goals WHERE user_id=?", (user_id,))
+    savings= cursor.fetchone()[0] or 0
 
+    # ၂။ Balance ကို (ဝင်ငွေ - ထွက်ငွေ - စုငွေ) ပုံစံဖြင့် တွက်ပါ
+    # ဤ balance သည် User အမှန်တကယ် လက်ဝယ်ရှိပြီး သုံးစွဲနိုင်သော 'Free Cash' ဖြစ်သည်
+    available_use_balance = total_income - total_expense - savings
+
+    total_balance=total_income - total_expense
+    
     # ၃။ Records များဆွဲထုတ်ခြင်း (Pagination အတွက် LIMIT/OFFSET ပါသည်)
     pagination_params = params + [per_page, offset]
-
     cursor.execute(f"SELECT id, category, amount, date, description FROM income {filter_sql} ORDER BY date DESC LIMIT ? OFFSET ?", pagination_params)
     income_records = cursor.fetchall()
 
@@ -1071,19 +1100,17 @@ def dashboard():
     cursor.execute(f"SELECT COUNT(*) FROM expenses {filter_sql}", params)
     expense_count = cursor.fetchone()[0]
     total_expense_pages = (expense_count + per_page - 1) // per_page
-
-    # --- ၆။ Savings Goals ---
     
     cursor.execute("SELECT id, user_id, goal_name, target_amount, current_amount FROM savings_goals WHERE user_id=?", (user_id,))
     goals = cursor.fetchall()
-
     conn.close()
 
     return render_template(
         "dashboard.html",
         total_income=total_income,
         total_expense=total_expense,
-        balance=balance,
+        total_balance=total_balance,
+        available_use_balance=available_use_balance ,
         income_records=income_records,
         expense_records=expense_records,
         page=page,
@@ -1096,6 +1123,7 @@ def dashboard():
         diff_percent=diff_percent,
         this_month_expense=this_month_expense,
         goals=goals,
+        savings=savings,
         currentgoals=currentgoals
     )
 # @app.route("/dashboard")
@@ -1260,11 +1288,34 @@ def savings():
         elif 'update_amount' in request.form:
             goal_id = request.form.get("goal_id")
             new_amount_raw = request.form.get("current_amount")
+                        # ၁။ Income စုစုပေါင်းကို အရင်ယူပါ
+            cursor.execute("SELECT SUM(amount) FROM income WHERE user_id=?", (session["user_id"],))
+            total_income = cursor.fetchone()[0] or 0
 
+            # ၂။ Expense စုစုပေါင်းကို ယူပါ (ဒါမှ အသားတင်ကျန်ငွေကို သိမှာဖြစ်လို့ပါ)
+            cursor.execute("SELECT SUM(amount) FROM expenses WHERE user_id=?", (session["user_id"],))
+            total_expense = cursor.fetchone()[0] or 0
+
+            # ၃။ လက်ရှိ တခြား Goals တွေမှာ စုထားပြီးသား ပမာဏကို ယူပါ (Update လုပ်မှာဆိုရင် လက်ရှိ goal ပမာဏကို ချန်လှပ်တွက်ရပါမယ်)
+            cursor.execute("SELECT SUM(current_amount) FROM savings_goals WHERE user_id=?", (user_id,))
+            savings= cursor.fetchone()[0] or 0
+
+            # အသားတင် သုံးစွဲနိုင်သော လက်ကျန်ငွေ (Net Balance)
+   
+            net_balance = total_income - total_expense - savings
             try:
                 # Remove commas in case JavaScript didn't catch them
                 new_amount = float(str(new_amount_raw).replace(',', ''))
-                
+                if new_amount > net_balance:
+                    formatted_balance = "{:,.0f}".format(net_balance)
+                    # t() function ထဲမှာ dynamic value (balance) ကို ထည့်သွင်းခြင်း
+                    # သင့် translation function က format ကို support လုပ်တယ်ဆိုရင် အောက်ပါအတိုင်းသုံးပါ
+                    error_message = t("insufficient_savings_balance").format(balance=formatted_balance)
+                    
+                    flash(error_message, "danger")
+                    conn.close()
+                    return redirect(url_for("savings"))
+                            
                 # 1. Fetch the target amount for this specific goal
                 cursor.execute("SELECT target_amount FROM savings_goals WHERE id = ? AND user_id = ?", (goal_id, user_id))
                 goal = cursor.fetchone()
@@ -1384,7 +1435,8 @@ from datetime import date
 def add_expense():
     if "user_id" not in session:
         return redirect(url_for("login"))
-
+    
+    user_id=session["user_id"]
     # Initial values
     form_data = {}
     current_date = date.today().strftime("%Y-%m-%d")
@@ -1437,10 +1489,15 @@ def add_expense():
         # Expense စုစုပေါင်း
         cursor.execute("SELECT SUM(amount) FROM expenses WHERE user_id=?", (session["user_id"],))
         total_expense = cursor.fetchone()[0] or 0
-
-        available_balance = total_income - total_expense
-
-      
+        
+        # Savings Goal ထဲတွင် စုထားသော ပမာဏ စုစုပေါင်း
+        cursor.execute("SELECT SUM(current_amount) FROM savings_goals WHERE user_id=?", (user_id,))
+        total_savings = cursor.fetchone()[0] or 0
+        
+        # အမှန်တကယ် သုံးစွဲနိုင်သော လက်ကျန် (Savings Goals ကိုပါ ဖယ်ထုတ်ထားခြင်း)
+        available_balance = total_income - total_expense - total_savings
+        
+        
         if amount > available_balance:
             flash(f"{t('exceed_balance_msg')} ({available_balance})!", "danger")
             conn.close()
@@ -1449,6 +1506,7 @@ def add_expense():
                                  current_date=date_input, 
                                  mode="add", 
                                  form_data=form_data)
+
 
    
         if amount == available_balance and confirm != "yes":
@@ -1486,9 +1544,6 @@ def add_expense():
                          current_date=current_date, 
                          mode="add", 
                          form_data={})
-
-  
-
 # edit-income
 @app.route("/edit_income/<int:income_id>", methods=["GET", "POST"])
 def edit_income(income_id):
